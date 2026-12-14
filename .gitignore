@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Development-only scripts and generated art (kept out of the repository)
+_scratch/
+
+# OS junk
+Thumbs.db
+.DS_Store

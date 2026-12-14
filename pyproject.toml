@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "darkengine"
+version = "0.1.0"
+description = "A tiny 2D pixel-art platformer engine in pure Python, plus Dungeon Knight — the game it was built for"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "HillexOmavros (Egor)" }]
+requires-python = ">=3.11"
+dependencies = ["pygame>=2.6"]
+keywords = ["pygame", "platformer", "game-engine", "pixel-art", "retrogaming"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Games/Entertainment :: Side-Scrolling/Arcade Games",
+    "Topic :: Software Development :: Libraries :: pygame",
+]
+
+[project.urls]
+Repository = "https://github.com/HillexOmavros/DarkEngine"
+
+[tool.setuptools]
+packages = ["darkengine", "game"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
