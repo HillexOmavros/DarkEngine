@@ -25,7 +25,7 @@ A complete game in a dozen lines::
     Game("Hello", size=(320, 180)).run(Hello)
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .app import Game, fit_window
 from .audio import (

@@ -37,8 +37,9 @@ python main.py                    # or: python -m game
 
 ## What's in the engine
 
-* **`Game`** — window with crisp integer scaling, a fixed-timestep (60 Hz) loop with an interpolation
-  alpha, so physics are identical on every machine;
+* **`Game`** — window with crisp integer scaling and a fixed-timestep (60 Hz) loop; the renderer
+  interpolates positions between steps (`Body.draw_rect`, `Camera.begin(game.alpha)`), so motion
+  stays equally smooth on 60, 120 and 144 Hz screens and physics are identical everywhere;
 * **`Scene` / `SceneManager`** — a scene stack: titles, levels, pause overlays;
 * **`TileMap`** — levels written as ASCII text with a legend of tiles and spawn markers;
 * **`World` / `Body`** — AABB physics: sub-stepped movement, one-way platforms, moving solids that
@@ -70,16 +71,17 @@ Game("Hello", size=(320, 180)).run(Hello)
 Three floors, each with its own palette, monsters and music: **the catacombs** (slimes), **the halls**
 (skeletons, bats, a moving platform), and **the Lord's lair**. Braziers are checkpoints, keys open the
 locked treasure vaults, coins and spared hearts are your score. The portcullis behind the Dungeon Lord
-crumbles only when he does.
+crumbles only when he does. The look is deliberately minimal: flat brick tiles with thin joints over a
+sparse panel background, so the characters stay readable.
 
-The repository also shows the practices around a small game project: **157 pytest tests** (engine
+The repository also shows the practices around a small game project: **160 pytest tests** (engine
 mechanics, level well-formedness, i18n completeness, the knight's moves, the whole scene flow) and a
 GitHub Actions CI matrix (Ubuntu + Windows, Python 3.11–3.13).
 
 ```
 darkengine/   the engine (physics, tilemaps, camera, particles, font, audio, UI, scenes)
 game/         Dungeon Knight: assets, levels, entities, scenes, i18n, entry point
-tests/        157 pytest tests for both
+tests/        160 pytest tests for both
 docs/         screenshots
 main.py       python main.py starts the game
 ```
@@ -133,7 +135,9 @@ python main.py                    # или: python -m game
 ## Что умеет движок
 
 * **`Game`** — окно с целочисленным масштабированием «пиксель в пиксель» и фиксированный шаг
-  симуляции 60 Гц: физика одинакова на любом компьютере;
+  симуляции 60 Гц; рендер интерполирует положения между шагами (`Body.draw_rect`,
+  `camera.begin(game.alpha)`), поэтому движение одинаково плавное на экранах с 60, 120 и 144 Гц,
+  а физика — одинакова на любом компьютере;
 * **`Scene` / `SceneManager`** — стек сцен: титулы, уровни, оверлеи паузы;
 * **`TileMap`** — уровни пишутся ASCII-текстом с легендой тайлов и маркерами спавна;
 * **`World` / `Body`** — AABB-физика: подшаговое движение, однонаправленные платформы, движущиеся
@@ -153,9 +157,10 @@ python main.py                    # или: python -m game
 Три этажа со своей палитрой, монстрами и музыкой: **катакомбы** (слизни), **залы** (скелеты,
 летучие мыши, движущаяся платформа) и **логово Лорда**. Жаровни — контрольные точки, ключи открывают
 запертые сокровищницы, очки дают монеты и нетронутые сердца. Решётка за Лордом подземелья рассыпается
-только вместе с ним.
+только вместе с ним. Стиль нарочно минималистичный: плоские кирпичи с тонкими швами и разреженный
+панельный фон — персонажи читаются мгновенно.
 
-Внутри — **157 pytest-тестов** (механика движка, целостность уровней, полнота локализации, приёмы
+Внутри — **160 pytest-тестов** (механика движка, целостность уровней, полнота локализации, приёмы
 рыцаря, поток сцен целиком) и CI на GitHub Actions (Ubuntu + Windows, Python 3.11–3.13).
 
 ## Автор

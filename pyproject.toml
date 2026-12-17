@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "darkengine"
-version = "0.1.0"
+version = "0.2.0"
 description = "A tiny 2D pixel-art platformer engine in pure Python, plus Dungeon Knight — the game it was built for"
 readme = "README.md"
 license = { text = "MIT" }
