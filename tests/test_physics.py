@@ -64,6 +64,23 @@ def test_body_lands_on_floor(world):
     assert body.ground is None and body.on_wall == 0 and not body.crushed
 
 
+def test_move_keeps_the_previous_position_for_smooth_drawing(world):
+    body = Body.at(10, 4, 8, 8)
+    world.move(body, DT)  # at rest: the previous position is the current one
+    assert body.draw_rect(0.0) == body.rect
+    body.vy = 60.0  # one pixel down per step, no gravity in the test
+    world.move(body, DT)
+    assert (body.prev.y, body.rect.y) == (pytest.approx(4.0), pytest.approx(5.0))
+    assert body.draw_rect(0.0).y == pytest.approx(4.0)
+    assert body.draw_rect(1.0).y == pytest.approx(5.0)
+    assert body.draw_rect(0.5).y == pytest.approx(4.5)
+
+
+def test_draw_rect_before_the_first_move(world):
+    body = Body.at(3, 7, 8, 8)
+    assert body.draw_rect(0.3) == body.rect  # nothing to interpolate with yet
+
+
 def test_wall_stops_and_reports_side(world):
     body = Body.at(20, 10, 8, 8)
     for _ in range(60):

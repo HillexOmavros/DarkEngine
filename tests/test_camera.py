@@ -48,6 +48,18 @@ def test_shake_decays(cam):
     assert cam.offset == (0, 0)  # fully decayed
 
 
+def test_begin_interpolates_between_steps(cam):
+    cam.center_on(160, 90)  # a snap: the previous position follows the current one
+    cam.follow(260, 90, 0.5, dead_zone=(64, 64))  # glides most of the way
+    assert cam.prev_x < cam.x
+    cam.begin(0.0)
+    assert cam.offset[0] == round(cam.prev_x)
+    cam.begin(1.0)
+    assert cam.offset[0] == round(cam.x)
+    cam.begin(0.5)
+    assert cam.offset[0] == round((cam.prev_x + cam.x) / 2)
+
+
 def test_apply_and_view(cam):
     cam.center_on(240, 130)  # inside the world, no clamping
     cam.begin()

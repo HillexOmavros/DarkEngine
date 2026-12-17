@@ -34,6 +34,9 @@ class Camera:
         #: World position of the top-left corner of the view.
         self.x = 0.0
         self.y = 0.0
+        #: Where the view was at the start of the last step (see :meth:`begin`).
+        self.prev_x = 0.0
+        self.prev_y = 0.0
         self.rng = rng or random.Random()
         self._shake_strength = 0.0
         self._shake_time = 0.0
@@ -44,10 +47,15 @@ class Camera:
     # ------------------------------------------------------------- movement
 
     def center_on(self, x: float, y: float) -> None:
-        """Put the world point ``(x, y)`` exactly in the middle of the view."""
+        """Put the world point ``(x, y)`` exactly in the middle of the view.
+
+        The jump is instant: the previous position is overwritten, so nothing
+        slides across the world on the frame after a respawn or a floor change.
+        """
         self.x = x - self.view_w / 2
         self.y = y - self.view_h / 2
         self._clamp()
+        self.prev_x, self.prev_y = self.x, self.y
 
     def follow(
         self,
@@ -70,6 +78,7 @@ class Camera:
         excess_x = dx - zone_w / 2 if dx > zone_w / 2 else dx + zone_w / 2 if dx < -zone_w / 2 else 0.0
         excess_y = dy - zone_h / 2 if dy > zone_h / 2 else dy + zone_h / 2 if dy < -zone_h / 2 else 0.0
         k = 1.0 - math.exp(-smoothing * dt) if smoothing > 0.0 else 1.0
+        self.prev_x, self.prev_y = self.x, self.y
         self.x += excess_x * k
         self.y += excess_y * k
         self._clamp()
@@ -105,9 +114,15 @@ class Camera:
 
     # -------------------------------------------------------------- drawing
 
-    def begin(self) -> None:
-        """Freeze the camera for this frame: rounding to whole pixels happens here."""
-        ox, oy = self.x, self.y
+    def begin(self, alpha: float = 0.0) -> None:
+        """Freeze the camera for this frame: rounding to whole pixels happens here.
+
+        Pass ``game.alpha`` to draw between the previous and the current step,
+        so the view glides on 60, 120 and 144 Hz screens alike; ``begin()``
+        alone shows the last completed step.
+        """
+        ox = self.prev_x + (self.x - self.prev_x) * alpha
+        oy = self.prev_y + (self.y - self.prev_y) * alpha
         if self._shake_time > 0.0:
             strength = self._shake_strength * (self._shake_time / self._shake_duration)
             ox += self.rng.uniform(-strength, strength)

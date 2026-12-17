@@ -123,10 +123,33 @@ class Body:
     drop_timer: float = 0.0
     #: Set when a solid overlaps the body with no way out, e.g. squeezed by a platform.
     crushed: bool = False
+    #: Where the body was at the start of the last :meth:`World.move` (rendering in between).
+    prev: Rect | None = None
 
     @classmethod
     def at(cls, x: float, y: float, w: float, h: float) -> Body:
         return cls(Rect(x, y, w, h))
+
+    def save_prev(self) -> None:
+        """Remember the current position as the previous step's, for interpolation."""
+        self.prev = self.rect.copy()
+
+    def draw_rect(self, alpha: float = 0.0) -> Rect:
+        """The position to draw at: ``alpha`` of the way from the previous step to now.
+
+        The simulation runs at a fixed rate, but displays refresh at their own
+        rate; drawing ``lerp(prev, rect, game.alpha)`` instead of the raw
+        ``rect`` keeps motion equally smooth on 60, 120 and 144 Hz screens.
+        """
+        if self.prev is None:
+            return self.rect
+        previous, current = self.prev, self.rect
+        return Rect(
+            previous.x + (current.x - previous.x) * alpha,
+            previous.y + (current.y - previous.y) * alpha,
+            current.w,
+            current.h,
+        )
 
 
 class Solid(Protocol):
@@ -167,8 +190,10 @@ class World:
 
         Platforms the body stands on carry it along. Velocity is zeroed on the
         axis that hit something; ``body.ground`` points at the platform that
-        was landed on.
+        was landed on. The position before the move is kept in ``body.prev``
+        for rendering in between steps.
         """
+        body.save_prev()
         body.on_wall = 0
         body.on_ceiling = False
         body.on_ground = False
