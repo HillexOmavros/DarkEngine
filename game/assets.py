@@ -316,7 +316,7 @@ class Assets:
         self.door = _art(DOOR)
         self.exit = [self._exit(False, 0), self._exit(True, 0), self._exit(True, 1)]
         self.checkpoint = [self._checkpoint(False, 0), self._checkpoint(True, 0), self._checkpoint(True, 1)]
-        self.crumble = _brick(THEMES[0]["brick"], THEMES[0]["hi"], THEMES[0]["mortar"], cracked=True)
+        self.crumble = _brick(THEMES[0]["brick"], THEMES[0]["hi"], THEMES[0]["mortar"])
         self.slab = self._slab(THEMES[0]["brick"], THEMES[0]["hi"], THEMES[0]["mortar"])
 
         # white silhouettes for the hurt flash
@@ -474,7 +474,7 @@ class Assets:
 
     def back_wall(self, theme_index: int) -> pygame.Surface:
         theme = THEMES[theme_index]
-        return _back_wall(theme["back"], theme["mortar"])
+        return _back_wall(theme["back"])
 
     # ----------------------------------------------------------------- audio
 
@@ -551,32 +551,26 @@ class Assets:
                 self.audio.add(name, samples)
 
 
-def _brick(brick, hi, mortar, cracked: bool = False, top: bool = False) -> pygame.Surface:
+def _brick(brick, hi, mortar, top: bool = False) -> pygame.Surface:
+    """A flat 16px brick block: one colour, thin joints, a lit top edge when exposed."""
     stone = pygame.Surface((16, 16))
-    stone.fill(mortar)
+    stone.fill(brick)
     for row in range(4):
-        offset = 4 if row % 2 else 0
-        for col in range(-1, 3):
-            x = col * 8 + offset
-            shade = brick if (row + col) % 3 else _tint(brick, -14)
-            _rect(stone, shade, x + 1, row * 4 + 1, 7, 3)
-            _rect(stone, _tint(brick, 16), x + 1, row * 4 + 1, 7, 1)
-    if cracked:
-        for x, y in ((3, 2), (4, 3), (4, 4), (5, 5), (5, 6), (11, 8), (11, 9), (12, 10), (12, 11),
-                     (7, 12), (7, 13), (8, 14)):
-            stone.set_at((x, y), mortar)
+        _rect(stone, mortar, 0, row * 4, 16, 1)           # horizontal joint
+        offset = 4 if row % 2 else 0                      # running bond: joints shift a half brick
+        for col in range(2):
+            _rect(stone, mortar, (col * 8 + offset) % 16, row * 4, 1, 4)
     if top:
         _rect(stone, hi, 0, 0, 16, 1)
     return stone
 
 
-def _back_wall(back, mortar) -> pygame.Surface:
-    wall = pygame.Surface((16, 16))
-    wall.fill(mortar)
-    _rect(wall, back, 1, 1, 7, 6)
-    _rect(wall, _tint(back, -7), 9, 1, 6, 6)
-    _rect(wall, _tint(back, -5), 1, 9, 6, 6)
-    _rect(wall, back, 9, 9, 6, 6)
+def _back_wall(back) -> pygame.Surface:
+    """A sparse 32px wall panel: a barely lighter fill with a thin outline, no bricks."""
+    wall = pygame.Surface((32, 32), pygame.SRCALPHA)
+    wall.fill((*back, 26))
+    _rect(wall, (*back, 110), 0, 0, 32, 1)
+    _rect(wall, (*back, 110), 0, 0, 1, 32)
     return wall
 
 

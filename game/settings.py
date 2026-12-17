@@ -13,6 +13,7 @@ GROUND_FRICTION = 1500.0
 AIR_ACCEL = 750.0
 JUMP_SPEED = 310.0  # about 51px high: clears a 3-tile ledge
 JUMP_CUT_SPEED = 130.0  # released early: a quick tap still climbs 2 tiles
+DEFORM_TIME = 0.12  # how long a squash or stretch eases back to the normal shape
 COYOTE_TIME = 0.1
 JUMP_BUFFER = 0.12
 

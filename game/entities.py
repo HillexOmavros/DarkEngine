@@ -99,6 +99,7 @@ class Actor:
         return self.body.rect.bottom
 
     def update(self, dt: float, room: Room) -> None:
+        self.body.save_prev()  # the renderer slides between this and the new position
         self.time += dt
 
     def draw(self, surface: pygame.Surface, view, room: Room) -> None:
@@ -161,8 +162,9 @@ class Enemy(Actor):
         if self.dead:
             return
         image = room.assets.view(self.sprite(room), self.facing, flash=self.hurt_time > 0.0)
-        surface.blit(image, view.apply(self.rect.x + self.sprite_offset[0],
-                                       self.rect.y + self.sprite_offset[1]))
+        body = self.body.draw_rect(room.game.alpha)
+        surface.blit(image, view.apply(body.x + self.sprite_offset[0],
+                                       body.y + self.sprite_offset[1]))
 
     def colors(self):
         return [BONE]
@@ -331,6 +333,7 @@ class MovingPlatform(Solid):
 
     def __init__(self, x: float, y: float, tiles_x: int, tiles_y: int, speed: float = 44.0) -> None:
         self.rect = Rect(x, y, self.WIDTH, self.HEIGHT)
+        self.prev = Rect(x, y, self.WIDTH, self.HEIGHT)
         self.dx = 0.0
         self.dy = 0.0
         self.one_way = True
@@ -346,6 +349,7 @@ class MovingPlatform(Solid):
     def update(self, dt: float, room: Room) -> None:
         if self.travel == (0.0, 0.0):
             return
+        self.prev = self.rect.copy()
         period = math.pi * (self.travel[0] + self.travel[1]) / self.speed
         self.phase = (self.phase + dt / period) % 1.0
         t = 0.5 - 0.5 * math.cos(self.phase * 2.0 * math.pi)
@@ -357,8 +361,11 @@ class MovingPlatform(Solid):
         self.rect.y = new_y
 
     def draw(self, surface, view, room: Room) -> None:
+        alpha = room.game.alpha
+        x = self.prev.x + (self.rect.x - self.prev.x) * alpha
+        y = self.prev.y + (self.rect.y - self.prev.y) * alpha
         slab = room.assets.slab
-        surface.blit(slab, view.apply(self.rect.center_x - slab.get_width() / 2, self.rect.y - 1))
+        surface.blit(slab, view.apply(x + self.rect.w / 2 - slab.get_width() / 2, y - 1))
 
 
 class Pickup(Actor):
@@ -485,6 +492,8 @@ class Player(Actor):
         self.coyote = 0.0
         self.jump_buffer = 0.0
         self.jumping = False  # a button jump is in flight (so it can still be cut short)
+        self.deform = 0.0     # seconds left of the current squash or stretch
+        self.deform_target = (1.0, 1.0)
         self.attack_timer = 0.0
         self.attack_cooldown = 0.0
         self.attack_kind = 0
@@ -532,11 +541,13 @@ class Player(Actor):
         x, bottom = self.respawn_point
         self.body.rect.center_x = x
         self.body.rect.bottom = bottom
+        self.body.save_prev()  # no smear across the map on the respawn frame
         self.body.vx = self.body.vy = 0.0
         self.invuln = 1.0
         self.hurt_lock = 0.0
         self.attack_timer = 0.0
         self.jumping = False
+        self.deform = 0.0
         room.snap_camera()
 
     def bounce(self) -> None:
@@ -570,6 +581,7 @@ class Player(Actor):
         self.hurt_lock = max(0.0, self.hurt_lock - dt)
         self.attack_cooldown = max(0.0, self.attack_cooldown - dt)
         self.attack_timer = max(0.0, self.attack_timer - dt)
+        self.deform = max(0.0, self.deform - dt)
 
         # running
         axis = input.axis("left", "right")
@@ -597,6 +609,7 @@ class Player(Actor):
             self.jump_buffer = 0.0
             self.coyote = 0.0
             self.jumping = True
+            self._start_deform((0.82, 1.18))  # a stretch upwards
             room.sfx("jump", 0.8)
             room.burst(self.x, body.rect.bottom - 2, 6, [DUST], speed=(15, 45),
                        angle=(200, 340), gravity=120, life=(0.2, 0.4))
@@ -625,12 +638,26 @@ class Player(Actor):
         room.world.move(body, dt)
         if was_air and body.on_ground:
             room.sfx("land", 0.5)
+            self._start_deform((1.28, 0.72))  # a squash onto the ground
             room.burst(self.x, body.rect.bottom - 1, 4, [DUST], speed=(10, 35),
                        angle=(190, 350), gravity=110, life=(0.15, 0.3))
         if body.crushed or body.rect.top > room.map.pixel_height + 24:
             self.fall(room)
 
         self._swing(room)
+
+    def _start_deform(self, target: tuple[float, float]) -> None:
+        """Begin a squash/stretch that eases back to the normal shape (see :meth:`_deform`)."""
+        self.deform = settings.DEFORM_TIME
+        self.deform_target = target
+
+    def _deform(self) -> tuple[float, float]:
+        """The ``(scale_x, scale_y)`` the knight is drawn with right now."""
+        if self.deform <= 0.0:
+            return 1.0, 1.0
+        k = self.deform / settings.DEFORM_TIME
+        target_x, target_y = self.deform_target
+        return 1.0 + (target_x - 1.0) * k, 1.0 + (target_y - 1.0) * k
 
     def _on_oneway(self, room: Room) -> bool:
         body = self.body.rect
@@ -666,7 +693,7 @@ class Player(Actor):
 
     def draw(self, surface, view, room: Room) -> None:
         assets = room.assets
-        body = self.body.rect
+        body = self.body.draw_rect(room.game.alpha)
         if self.dying:
             angle = (1.0 - self.death_timer) * 540.0
             image = pygame.transform.rotate(assets.view(assets.knight_jump, self.facing), angle)
@@ -681,12 +708,20 @@ class Player(Actor):
             base = assets.knight_run[int(self.time * 12.0) % 3]
         else:
             base = assets.knight_idle
-        x, y = view.apply(body.x + self.SPRITE_OFFSET[0], body.y + self.SPRITE_OFFSET[1])
         if self.attack_timer > 0.0:
             progress = 1.0 - self.attack_timer / settings.ATTACK_TIME
             slash = assets.slash[min(2, int(progress * 3))]
+            x, y = view.apply(body.x + self.SPRITE_OFFSET[0], body.y + self.SPRITE_OFFSET[1])
             surface.blit(assets.view(assets.knight_idle, self.facing), (x, y))
             # the blade starts 9px into its frame: right at the edge of the body
             surface.blit(assets.view(slash, self.facing), (x + self.facing * 9, y))
             return
-        surface.blit(assets.view(base, self.facing), (x, y))
+        image = assets.view(base, self.facing)
+        # anchored to the feet: a squash keeps them planted, a stretch grows upwards
+        width, height = image.get_size()
+        fx, fy = self._deform()
+        if (fx, fy) != (1.0, 1.0):
+            width = max(1, round(width * fx))
+            height = max(1, round(height * fy))
+            image = pygame.transform.scale(image, (width, height))
+        surface.blit(image, view.apply(body.center_x - width / 2, body.bottom - height))

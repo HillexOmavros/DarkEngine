@@ -114,8 +114,8 @@ class TitleScene(GameScreen):
     def draw(self, surface) -> None:
         surface.fill((15, 14, 26))
         wall = self.assets.back_wall(0)
-        for y in range(0, surface.get_height(), 16):
-            for x in range(0, surface.get_width(), 16):
+        for y in range(0, surface.get_height(), 32):
+            for x in range(0, surface.get_width(), 32):
                 surface.blit(wall, (x, y))
         shade(surface, (15, 14, 26), alpha=150)
         bob = round(math.sin(self.game.time * 2.0) * 2.0)
@@ -245,8 +245,8 @@ class VictoryScene(GameScreen):
     def draw(self, surface) -> None:
         surface.fill((15, 14, 26))
         wall = self.assets.back_wall(2)
-        for y in range(0, surface.get_height(), 16):
-            for x in range(0, surface.get_width(), 16):
+        for y in range(0, surface.get_height(), 32):
+            for x in range(0, surface.get_width(), 32):
                 surface.blit(wall, (x, y))
         shade(surface, (15, 14, 26), alpha=150)
         bob = round(math.sin(self.game.time * 3.0) * 2.0)

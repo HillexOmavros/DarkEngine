@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pygame
 
-from darkengine import Camera, Particles, Rect, Scene, TileMap, World, draw_text, shade
+from darkengine import Camera, Particles, Rect, Scene, TileMap, World, approach, draw_text, shade
 
 from . import i18n, settings
 from .assets import THEMES, Assets
@@ -108,6 +108,7 @@ class PlayScene(Scene):
         self.message_time = 0.0
         self.hint = None
         self.hint_delay = settings.BANNER_TIME + 0.2
+        self._look = 0.0  # smoothed look-ahead: eases sideways instead of jumping
 
         self.floor = self._build(floor_index)
         self.map = self.floor.map
@@ -266,8 +267,9 @@ class PlayScene(Scene):
         self.message_time = max(0.0, self.message_time - dt)
         floor.particles.update(dt)
         player = self.player
-        look = 12.0 * player.facing if abs(player.body.vx) > 30.0 else 0.0
-        self.camera.follow(player.x + look, player.rect.center_y, dt,
+        look_target = 12.0 * player.facing if abs(player.body.vx) > 30.0 else 0.0
+        self._look = approach(self._look, look_target, 90.0 * dt)
+        self.camera.follow(player.x + self._look, player.rect.center_y, dt,
                            smoothing=settings.CAMERA_SMOOTHING, dead_zone=settings.CAMERA_DEAD_ZONE)
         self.camera.update(dt)
 
@@ -330,7 +332,7 @@ class PlayScene(Scene):
     def draw(self, surface: pygame.Surface) -> None:
         floor = self.floor
         surface.fill(THEMES[self.floor_index]["bg"])
-        self.camera.begin()
+        self.camera.begin(self.game.alpha)
         view = self.camera
         self._back_wall(surface)
         floor.map.draw(surface, view.offset, time=self.game.time)
@@ -352,15 +354,15 @@ class PlayScene(Scene):
             self._banner(surface, i18n.t(self.message), 124, color=GOLD)
 
     def _back_wall(self, surface: pygame.Surface) -> None:
-        """Dim bricks behind everything, scrolling slower than the floor for depth."""
+        """Sparse wall panels behind everything, scrolling slower than the floor for depth."""
         tile = self.assets.back_wall(self.floor_index)
         ox, oy = self.camera.offset
         width, height = surface.get_size()
         px, py = ox * 0.5, oy * 0.5
-        for y in range(int(py) // 16 * 16 - 16, int(py) + height + 16, 16):
-            for x in range(int(px) // 16 * 16 - 16, int(px) + width + 16, 16):
+        for y in range(int(py) // 32 * 32 - 32, int(py) + height + 32, 32):
+            for x in range(int(px) // 32 * 32 - 32, int(px) + width + 32, 32):
                 surface.blit(tile, (round(x - px), round(y - py)))
-        shade(surface, THEMES[self.floor_index]["bg"], alpha=96)
+        shade(surface, THEMES[self.floor_index]["bg"], alpha=72)
 
     def _hud(self, surface: pygame.Surface) -> None:
         player = self.player
